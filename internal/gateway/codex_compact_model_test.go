@@ -60,8 +60,8 @@ func TestCodexCompactOnItsOwnModel(t *testing.T) {
 	}
 }
 
-// A compaction a ChatGPT account seals, or one put on such a model, is
-// left where it is: only the account that wrote the summary reads it.
+// A native compaction stays on the requested model, and a target with
+// native compaction cannot provide magpie's plain-text summary.
 func TestCodexCompactToLeavesNative(t *testing.T) {
 	fresh(t)
 	if err := provider.SetCodexCompactModel("cheap/m2"); err != nil {

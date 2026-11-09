@@ -2596,8 +2596,8 @@ func codexIn(at place) *Agent {
 				// session is on: kept in magpie's settings and read by the
 				// gateway on each compaction (codexCompactTo), so a change
 				// needs no restart. Only a compaction magpie makes is moved;
-				// a ChatGPT account's own, whose summary only that account
-				// reads, stays where it is (0neB1aze on X)
+				// native compaction stays on the requested model and can fail
+				// over across eligible Responses accounts and providers.
 				Key: "compact_model", Label: "compaction model", Quiet: true, Live: true,
 				Get: provider.CodexCompactModel,
 				Set: provider.SetCodexCompactModel,

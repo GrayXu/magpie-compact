@@ -902,8 +902,9 @@ func TestForeignSealedItemsRelayedToAnotherSignIn(t *testing.T) {
 // What another account sealed is taken out with every other byte as it
 // came: reasoning whole, and of a web search, a message and a call only
 // their sealed copy, wherever it sits in the item. A compaction's seal
-// stays for withoutCompaction. What was refused is left out of the
-// conversation's later requests to who refused it, and only that.
+// stays, as a compaction is never taken out of a request. What was
+// refused is left out of the conversation's later requests to who
+// refused it, and only that.
 func TestSealsTakenOutLeaveTheRest(t *testing.T) {
 	fresh(t)
 	in := `{"input":[` + codexUser("上海天气怎么样") + `,` +

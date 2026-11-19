@@ -59,7 +59,7 @@ function serve(lang, posts) {
 
 const strings = [
   "Compaction", "Codex compacts on this provider",
-  "Codex's compaction is asked of this provider as Codex sent it, and the summary it seals goes back to Codex unchanged. Off, magpie writes the summary. A conversation compacted this way continues only on this provider and account: another is refused with an error, never sent without the context.",
+  "Codex's compaction is asked of this provider as Codex sent it, and its sealed context goes back unchanged. Off, magpie writes the summary. Native compaction follows normal routing across accounts, providers and apps. The destination upstream must accept its encrypted context.",
 ];
 const words = {
   en: { tick: "Codex compacts on this provider", save: "Save" },

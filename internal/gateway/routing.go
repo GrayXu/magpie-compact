@@ -306,11 +306,14 @@ const (
 // balance spent, or a spend limit reached, comes back when someone tops
 // it up or raises the limit, or when a month's limit turns, not in half
 // an hour (PaulT on Discord: an OpenAI key's 402 had it asked, and
-// refused, every 30 minutes). The first rest is creditRest still, as a
-// relay's 402 can be its own moment's; each refusal after a rest ended
-// rests it longer, up to a week. "Try now" lifts it whenever the user
-// has topped it up, and an answer clears the count.
-var creditLadder = []time.Duration{creditRest, 2 * time.Hour, 8 * time.Hour, 24 * time.Hour, 3 * 24 * time.Hour, 7 * 24 * time.Hour}
+// refused, every 30 minutes). The first rest is a day too: a balance is
+// topped up by a person, hours or a day later, and a key asked again an
+// hour on was refused on every turn (Gray: no balance, and still asked);
+// each refusal after a rest ended rests it longer, up to a week. A
+// refusal that says it can pass soon (creditSoon) keeps creditRest. "Try
+// now" lifts it whenever the user has topped it up, and an answer clears
+// the count.
+var creditLadder = []time.Duration{24 * time.Hour, 2 * 24 * time.Hour, 4 * 24 * time.Hour, 7 * 24 * time.Hour}
 
 // creditSoon: an out-of-credit refusal that says it can pass soon, or
 // that a smaller request would: OpenRouter's in-flight budget (a 402
@@ -2141,11 +2144,16 @@ func (s *Server) restAfterMarked(c candidate, status int, header http.Header, bo
 		// out for as long as magpie guessed: refused so the time before
 		// too, it is held from now on, and asked again a minute on; a
 		// refusal on its own is asked once more. A time the vendor named,
-		// or the user set, holds it from the first
+		// or the user set, holds it from the first. A key out of credit
+		// isn't asked a minute on: a balance is topped up in hours or
+		// days, so its rung of creditLadder is how long it waits, and it
+		// was otherwise refused on every turn in between.
 		if guessed {
 			prev, had := restingUntil.note[id]
 			r.first = !had || prev.Why != failQuota && prev.Why != failCredit
-			r.askAt = now.Add(fallbackCooldown)
+			if why == failQuota {
+				r.askAt = now.Add(fallbackCooldown)
+			}
 		}
 	}
 	kept := ladderRest(r) || ladderRest(restingUntil.note[id])

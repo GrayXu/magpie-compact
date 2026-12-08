@@ -39,8 +39,8 @@ func expire(id string) {
 
 // PaulT on Discord: an OpenAI key out of credit answered 402 and was
 // asked again, refused the same, every 30 minutes. A key its vendor says
-// is out of money now rests longer each time it is refused so again,
-// 30 minutes to a week; "Try now" and an answer start it over.
+// is out of money now rests longer each time it is refused so again, a
+// day to a week; "Try now" and an answer start it over.
 func TestKeyOutOfCreditRestsLongerEachTime(t *testing.T) {
 	near := func(d, want time.Duration) bool { return restNear(d, want, time.Minute) }
 	cases := []struct {
@@ -88,14 +88,14 @@ func TestKeyOutOfCreditRestsLongerEachTime(t *testing.T) {
 			if _, ok := restOf(id); ok {
 				t.Fatal("still resting after Try now")
 			}
-			if r := refuse(); r.Failures != 1 || !near(time.Until(r.Until), creditRest) {
+			if r := refuse(); r.Failures != 1 || !near(time.Until(r.Until), creditLadder[0]) {
 				t.Fatalf("after Try now: %v, failures %d", time.Until(r.Until).Round(time.Second), r.Failures)
 			}
 			expire(id)
 			refuse() // 2h
 			// an answer clears the count
 			servedCandidate(key, 1)
-			if r := refuse(); r.Failures != 1 || !near(time.Until(r.Until), creditRest) {
+			if r := refuse(); r.Failures != 1 || !near(time.Until(r.Until), creditLadder[0]) {
 				t.Fatalf("after an answer: %v, failures %d", time.Until(r.Until).Round(time.Second), r.Failures)
 			}
 		})

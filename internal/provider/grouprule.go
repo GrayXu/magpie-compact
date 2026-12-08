@@ -96,6 +96,14 @@ type Rule struct {
 	// "except in ~/big-task" keeps the model for requests known to come
 	// from there (#1606), never for one that may come from elsewhere.
 	ExceptFolders []string `json:"exceptFolders,omitempty"`
+	// Kinds: the call is one the agent makes beside the conversation, of
+	// one of these purposes — a title, a description, the next message's
+	// prediction, a memory (usage.PurposeKinds' names, as the agent marks
+	// them) — which a cheaper model can answer in place of the one the
+	// conversation is on, since none of them continues it. "thread_title"
+	// and "kind:thread_title" name the same. A turn of the user's is of no
+	// kind and matches none.
+	Kinds []string `json:"kinds,omitempty"`
 	// Where: conditions as a field, a way to compare and a value
 	// (rulecond.go) — "effort is not off", "tokens < 20000", "agent is
 	// not codex", "subagent", "message contains …" — for what the fields
@@ -443,6 +451,9 @@ func (r Rule) Conditions() []string {
 	if r.Compact {
 		out = append(out, "compacting")
 	}
+	if len(r.Kinds) > 0 {
+		out = append(out, "kind "+strings.Join(r.Kinds, "|"))
+	}
 	if r.Time != nil {
 		out = append(out, "time "+r.Time.Text())
 	}
@@ -471,6 +482,15 @@ func cleanRules(rules []Rule, members []string) ([]Rule, error) {
 		}
 		n := i + 1
 		var err error
+		if len(r.Kinds) > 0 {
+			var ks []string
+			for _, k := range r.Kinds {
+				if k = strings.TrimSpace(k); k != "" && !slices.Contains(ks, k) {
+					ks = append(ks, k)
+				}
+			}
+			r.Kinds = ks
+		}
 		if r.Folders, err = cleanFolders(r.Folders); err != nil {
 			return nil, fmt.Errorf("rule %d: %w", n, err)
 		}
@@ -519,8 +539,8 @@ func cleanRules(rules []Rule, members []string) ([]Rule, error) {
 		case len([]rune(r.Intent)) > MaxIntent:
 			return nil, fmt.Errorf("rule %d: an intent is at most %d characters", n, MaxIntent)
 		case len(r.Conditions()) == 0:
-			return nil, fmt.Errorf("rule %d: it needs a condition (tokens, images, effort, agents, subagent, message, system, last, intent, compacting, time or folders)", n)
-		case r.Pause && (r.Tokens > 0 || r.Images || r.Effort != "" || r.Intent != "" || r.Compact):
+			return nil, fmt.Errorf("rule %d: it needs a condition (tokens, images, effort, agents, subagent, message, system, last, intent, compacting, kinds, time or folders)", n)
+		case r.Pause && (r.Tokens > 0 || r.Images || r.Effort != "" || r.Intent != "" || r.Compact || len(r.Kinds) > 0):
 			return nil, fmt.Errorf("rule %d: a pause holds by hours, days, agents or folders only", n)
 		}
 		if len(r.Agents) == 0 {
@@ -543,6 +563,10 @@ type RuleRequest struct {
 	Intent string
 	// Compact: the request is the agent compacting its conversation.
 	Compact bool
+	// Kind: what the call is for when it isn't a turn of the user's, as
+	// the catalog names it (usage.PurposeOf: "kind:thread_title",
+	// "unmarked" for a turn) — what a rule's kinds condition reads.
+	Kind string
 	// At is when the request came, for a rule's hours; a zero time is in
 	// none.
 	At time.Time
@@ -573,6 +597,15 @@ func RulesRead(rules []Rule, field string) bool {
 	})
 }
 
+// kindMatches says a rule's kind names the request's: the catalog's
+// purpose ("kind:thread_title") or the kind itself ("thread_title"), as
+// either was typed.
+func kindMatches(want, have string) bool {
+	want = strings.ToLower(strings.TrimPrefix(strings.TrimSpace(want), "kind:"))
+	have = strings.ToLower(strings.TrimPrefix(strings.TrimSpace(have), "kind:"))
+	return want != "" && want == have
+}
+
 // Matches reports whether the request is one the rule sends to its member
 // first; a pause rule sends none (see Pauses).
 func (r Rule) Matches(q RuleRequest) bool {
@@ -595,6 +628,9 @@ func (r Rule) MatchesBesidesIntent(q RuleRequest) bool {
 		return false
 	}
 	if r.Compact && !q.Compact {
+		return false
+	}
+	if len(r.Kinds) > 0 && !slices.ContainsFunc(r.Kinds, func(k string) bool { return kindMatches(k, q.Kind) }) {
 		return false
 	}
 	if r.Time != nil && !r.Time.Holds(q.At) {

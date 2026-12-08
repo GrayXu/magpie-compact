@@ -308,6 +308,11 @@ type Request struct {
 	// it, for a rule's subagent condition. Other agents don't say.
 	subagent bool
 
+	// kind: what the call is for when it isn't a turn of the user's, as
+	// the catalog names it (usage.PurposeOf: "kind:thread_title",
+	// "unmarked" for a turn), for a rule's kinds condition.
+	kind string
+
 	// systemParts: each block of the system prompt as the client sent it
 	// (Anthropic's system blocks, a system or developer message, Responses'
 	// instructions), before magpie adds to or joins them, for a rule's

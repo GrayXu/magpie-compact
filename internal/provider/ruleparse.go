@@ -148,6 +148,15 @@ func ParseRule(g Group, words []string) (r Rule, at int, classifier string, err 
 			default:
 				return r, 0, "", fmt.Errorf("images takes no value (or yes/no), not %q", v)
 			}
+		case "kinds", "kind", "purpose", "purposes":
+			for _, k := range strings.Split(v, ",") {
+				if k = strings.TrimSpace(k); k != "" && !slices.Contains(r.Kinds, k) {
+					r.Kinds = append(r.Kinds, k)
+				}
+			}
+			if len(r.Kinds) == 0 {
+				return r, 0, "", fmt.Errorf("kinds names the calls it sends its model, as the agent marks them: kinds=thread_title,composer_predictions")
+			}
 		case "compact", "compacting", "compaction":
 			switch strings.ToLower(v) {
 			case "", "yes", "true", "on", "1":
@@ -352,6 +361,9 @@ func (r Rule) Line() string {
 	}
 	if r.Compact {
 		out = append(out, "compact")
+	}
+	if len(r.Kinds) > 0 {
+		out = append(out, "kinds="+strings.Join(r.Kinds, ","))
 	}
 	if r.Time != nil {
 		if r.Time.From != r.Time.To || len(r.Time.Days) == 0 {
